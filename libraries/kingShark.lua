@@ -38,6 +38,7 @@ function sharkKing.new(spriteSheetPath, x, y, wanderX, wanderY, health, name, sp
 	self.originX = x
 	self.originY = y
 	self.health = health
+	self.maxHealth = health
 	self.speed = 2
 	self.name = name
 	self.damagedSinceLastFrame = false
@@ -201,6 +202,23 @@ function sharkKing:draw()
 
 
 --	self.anim:draw(self.spriteSheet, self.x, self.y, 0, 3)--nil, 5, nil, 6, 9)
+end
+
+function sharkKing:drawHealthBar()
+	--Make graphics black + draw for background bar
+	love.graphics.setColor(0, 0, 0)
+	love.graphics.rectangle("fill", love.graphics:getWidth() / 2 - 101, 50, 202, 22)
+
+	--Make graphics red + draw for health bar
+	love.graphics.setColor(0.5, 0, 0.5)
+	--love.graphics.rectangle("fill", 51, 51, 100 * (self.health / self.maxHealth), 20)
+	love.graphics.rectangle("fill", love.graphics:getWidth() / 2 - 100, 51, 200 * (self.health / self.maxHealth), 20)
+
+	--Make color white again (default) so no tint stuff
+	love.graphics.setColor(1, 1, 1)
+
+	--love.graphics.print(self.attackTimer, 200, 200)
+
 end
 
 return sharkKing

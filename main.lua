@@ -169,6 +169,7 @@ function love.keypressed(key)
 	elseif (gameState == "Game Over" and key == "return") then
 		player:restart();
 		currentLevel:restart();
+		currentLevel:startup();
 		gameState = "Playing"
 		if (deathMusicState == "on") then
 			deathMusicState = "off"
@@ -249,6 +250,7 @@ function love.gamepadpressed(joystick, button)
 	elseif (gameState == "Game Over" and (button == "a" or button == "b")) then
 		player:restart();
 		currentLevel:restart();
+		currentLevel:startup();
 		if (deathMusicState == "on") then
 			deathMusicState = "off"
 			deathMusic:stop()

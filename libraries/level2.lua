@@ -206,7 +206,11 @@ function level2:draw(player, map, camera)
 
 	--Draw Healthbar
 	player:drawHealthBar()
-
+	for _, character in pairs(allLvl2Enemies) do
+		if (character.name == "King Shark") then
+			character:drawHealthBar()
+		end
+	end
 
 	--Draw narrator
 	self.narrator.draw()
