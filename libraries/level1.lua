@@ -26,10 +26,10 @@ function level1.new(map, camera, narrator)
 	--Initialize Each NPC
 	----function NPC.new(spriteSheetPath, x, y, wanderX, wanderY, health, name, spriteWidth, spriteHeight, attackSound)
 
-	allLvl1NPCs.mayorLobster = NPC.new('sprites/MayorLobsterSpriteSheet.png', 900, 190, 70, 0, 1000, "Mayor Lobster", 32, 32, nil, 3) --Spritesheet, x, y, wanderx, wandery, health, name
-	allLvl1NPCs.friendLobster = NPC.new('sprites/RegularLobsterSpriteSheet.png', 300, 770, 70, 0, 1000, "Mayor Lobster", 32, 32, nil, 3) --Spritesheet, x, y, wanderx, wandery, health, name
-	allLvl1NPCs.basicLobster = NPC.new('sprites/RegularLobsterSpriteSheet.png', 700, 770, 70, 0, 1000, "Mayor Lobster", 32, 32, nil, 3) --Spritesheet, x, y, wanderx, wandery, health, name
-	allLvl1NPCs.scientistLobster = NPC.new('sprites/ScientistLobsterSpriteSheet.png', 1000, 770, 70, 0, 1000, "Mayor Lobster", 32, 32, nil, 3) --Spritesheet, x, y, wanderx, wandery, health, name
+	allLvl1NPCs.mayorLobster = NPC.new('sprites/MayorLobsterSpriteSheet.png', 900, 190, 70, 0, 1000, "Mayor Lobster", 32, 32, nil, 3, false) --Spritesheet, x, y, wanderx, wandery, health, name
+	allLvl1NPCs.friendLobster = NPC.new('sprites/RegularLobsterSpriteSheet.png', 300, 770, 70, 0, 1000, "Mayor Lobster", 32, 32, nil, 3, false) --Spritesheet, x, y, wanderx, wandery, health, name
+	allLvl1NPCs.basicLobster = NPC.new('sprites/RegularLobsterSpriteSheet.png', 700, 770, 70, 0, 1000, "Mayor Lobster", 32, 32, nil, 3, false) --Spritesheet, x, y, wanderx, wandery, health, name
+	allLvl1NPCs.scientistLobster = NPC.new('sprites/ScientistLobsterSpriteSheet.png', 1000, 770, 70, 0, 1000, "Mayor Lobster", 32, 32, nil, 3, false) --Spritesheet, x, y, wanderx, wandery, health, name
 
 
 
@@ -68,7 +68,7 @@ function level1.new(map, camera, narrator)
 	--Initialize Enemies
 	allLvl1Enemies = {}
 
-	table.insert(allLvl1Enemies, NPC.new('sprites/SharkSpriteSheet.png', 800, 550, 80, 0, 120, "Demo Shark", 64, 32, "audio/sharkAttackSound.mp3", 2))
+	table.insert(allLvl1Enemies, NPC.new('sprites/SharkSpriteSheet.png', 800, 550, 80, 0, 120, "Demo Shark", 64, 32, "audio/sharkAttackSound.mp3", 2, false))
 
 
 
@@ -76,15 +76,6 @@ function level1.new(map, camera, narrator)
 	changeLevels = false
 	tagCrapRunning = false
 
-	self.narrator.onTag = function(tag)
-		tagCrapRunning = true
-		storedTag = tag
-		if (tag == "Mayor Lobster Success") then
-			changeLevels = true
-		elseif (tag == "Mayor Lobster Failure") then
-			player:setDieAfterTalk(true)
-		end
-	end
 
 
 
@@ -129,7 +120,8 @@ function level1:update(dt, player, map, camera)
 	for _, character in pairs(allLvl1Enemies) do
 		character:update(dt)
 		--Player overlaps => take damage + "knockback"
-		if ((player:getDamageCooldown() <= 0) and collisionFunctions.AABB(player:getLeft(), player:getLeft() + player:getWidth(), player:getTop(), player:getTop() + player:getHeight(), character.x, character.x + character.width, character.y, character.y + character.height)) then
+		
+		if ((character.visibility) and (player:getDamageCooldown() <= 0) and collisionFunctions.AABB(player:getLeft(), player:getLeft() + player:getWidth(), player:getTop(), player:getTop() + player:getHeight(), character.x, character.x + character.width, character.y, character.y + character.height)) then
 			player:setHealth(math.max(player:getHealth() - 10, 0))
 			character.attackSound:play()
 		--[[	if (player:getDirection() == "left") then
@@ -181,6 +173,8 @@ function level1:draw(player, map, camera)
 	map:drawLayer(map.layers["Buildings"])
 	map:drawLayer(map.layers["Foliage"])
 
+
+	--Tint screen when player taking damage
 	if (player:getDamageCooldown() > 0) then
 		local testVal = math.floor(10 * player:getDamageCooldown())
 		if (testVal % 4 == 0 or testVal % 4 == 1) then
@@ -252,6 +246,12 @@ function level1:startup()
 	bgMusic:play()
 	player:setX(416)
 	player:setY(700)
+	for _, character in pairs(allLvl1NPCs) do
+		character.visibility = true
+	end
+	for _, character in pairs(allLvl1Enemies) do
+		character.visibility = true
+	end
 end
 
 function level1:restart()
@@ -262,10 +262,10 @@ function level1:restart()
 	self.narrator._boundNPCs = {}
 
 	--Initialize Each NPC
-	allLvl1NPCs.mayorLobster = NPC.new('sprites/MayorLobsterSpriteSheet.png', 900, 190, 70, 0, 1000, "Mayor Lobster", 32, 32, nil, 3) --Spritesheet, x, y, wanderx, wandery, health, name
-	allLvl1NPCs.friendLobster = NPC.new('sprites/RegularLobsterSpriteSheet.png', 300, 770, 70, 0, 1000, "Mayor Lobster", 32, 32, nil, 3) --Spritesheet, x, y, wanderx, wandery, health, name
-	allLvl1NPCs.basicLobster = NPC.new('sprites/RegularLobsterSpriteSheet.png', 700, 770, 70, 0, 1000, "Mayor Lobster", 32, 32, nil, 3) --Spritesheet, x, y, wanderx, wandery, health, name
-	allLvl1NPCs.scientistLobster = NPC.new('sprites/RegularLobsterSpriteSheet.png', 1000, 770, 70, 0, 1000, "Mayor Lobster", 32, 32, nil, 3) --Spritesheet, x, y, wanderx, wandery, health, name
+	allLvl1NPCs.mayorLobster = NPC.new('sprites/MayorLobsterSpriteSheet.png', 900, 190, 70, 0, 1000, "Mayor Lobster", 32, 32, nil, 3, false) --Spritesheet, x, y, wanderx, wandery, health, name
+	allLvl1NPCs.friendLobster = NPC.new('sprites/RegularLobsterSpriteSheet.png', 300, 770, 70, 0, 1000, "Mayor Lobster", 32, 32, nil, 3, false) --Spritesheet, x, y, wanderx, wandery, health, name
+	allLvl1NPCs.basicLobster = NPC.new('sprites/RegularLobsterSpriteSheet.png', 700, 770, 70, 0, 1000, "Mayor Lobster", 32, 32, nil, 3, false) --Spritesheet, x, y, wanderx, wandery, health, name
+	allLvl1NPCs.scientistLobster = NPC.new('sprites/RegularLobsterSpriteSheet.png', 1000, 770, 70, 0, 1000, "Mayor Lobster", 32, 32, nil, 3, false) --Spritesheet, x, y, wanderx, wandery, health, name
 
 
 
@@ -292,7 +292,7 @@ function level1:restart()
 
 	--Initialize Enemies
 	allLvl1Enemies = {}
-	table.insert(allLvl1Enemies, NPC.new('sprites/SharkSpriteSheet.png', 800, 550, 80, 0, 120, "Demo Shark", 64, 32, "audio/sharkAttackSound.mp3", 2))
+	table.insert(allLvl1Enemies, NPC.new('sprites/SharkSpriteSheet.png', 800, 550, 80, 0, 120, "Demo Shark", 64, 32, "audio/sharkAttackSound.mp3", 2, false))
 	
 	changeLevels = false
 

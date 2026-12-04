@@ -25,12 +25,15 @@ function player.new(x, y, scaleFactor, sprite)
 	self.isJumping = false
 
 	--Initialize Attack Variables
-	self.attackRange = 80
+	self.attackRange = 100
 	self.attackCooldown = 1
 	self.attackTimer = 0
 	self.health = 100
 	self.maxHealth = 100
 	self.dieAfterTalk = false
+	self.attackAnimCooldown = 0.4
+	self.attackAnimTimer = 0
+
 
 	--Save starting values in case die
 	self.startingX = x
@@ -49,12 +52,14 @@ function player.new(x, y, scaleFactor, sprite)
 	--UNUSED FOR NOW  self.animations.down = anim8.newAnimation(self.grid('1-4', 1), 0.2) --grid cells, which row, how long per frame
 	--UNUSED FOR NOW  self.animations.up = anim8.newAnimation(self.grid('1-4', 1), 0.2) --grid cells, which row, how long per frame
 	self.animations.idle = anim8.newAnimation(self.grid('1-4', 1), 0.2) --grid cells, which row, how long per frame
-	self.animations.left = anim8.newAnimation(self.grid('1-4', 2), 0.1) --grid cells, which row, how long per frame
+	self.animations.attack = anim8.newAnimation(self.grid('1-4', 2), 0.1) --grid cells, which row, how long per frame
 	self.animations.right = anim8.newAnimation(self.grid('1-4', 3), 0.1) --grid cells, which row, how long per frame
 
 	--Default Anim/Direction
-	self.anim = self.animations.left
-	self.direction = 'none'
+	self.anim = self.animations.right
+	self.direction = 'right'
+	self.state = 'standing'
+
 
 
 	--Joy Stick Stuff
@@ -183,6 +188,12 @@ function player:setDieAfterTalk(flag)
 	self.dieAfterTalk = flag
 end
 
+function player:setAttackAnim()
+	 self.anim = self.animations.attack
+	 self.state = "attacking"
+	 self.attackAnimTimer = self.attackAnimCooldown
+	-- self.vy = self.jumpForce
+end
 
 
 
@@ -256,7 +267,11 @@ function player:update(dt, map, isTalking, cam)
 			if love.keyboard.isDown("d") then
 				--Set direction/anim first
 				self.direction = 'right'
-				self.anim = self.animations.right
+				
+				if not (self.state == 'attacking') then
+					self.anim = self.animations.right
+					self.state = 'moving'
+				end
 				--If there is no collision, update player position accordingly
 				if (collisionFunctions.checkCollisionX(oldX, self.x + self.speed, self, map)) then
 					self.x = self.x + self.speed
@@ -268,7 +283,10 @@ function player:update(dt, map, isTalking, cam)
 			elseif love.keyboard.isDown("a") then
 				--Set direction/anim first
 				self.direction = 'left'
-				self.anim = self.animations.right
+				if not (self.state == 'attacking') then
+					self.anim = self.animations.right
+					self.state = 'moving'
+				end
 				--If there is no collision, update player position accordingly
 				if (collisionFunctions.checkCollisionX(oldX, self.x - self.speed, self, map)) then
 					self.x = self.x - self.speed
@@ -281,7 +299,10 @@ function player:update(dt, map, isTalking, cam)
 				local stickX = joystick:getGamepadAxis("leftx")
 				if stickX > 0.2 then
 					self.direction = 'right'
-					self.anim = self.animations.right
+					if not (self.state == 'attacking') then
+						self.anim = self.animations.right
+						self.state = 'moving'
+					end
 					--If there is no collision, update player position accordingly
 					if (collisionFunctions.checkCollisionX(oldX, self.x + self.speed, self, map)) then
 						self.x = self.x + self.speed
@@ -289,7 +310,10 @@ function player:update(dt, map, isTalking, cam)
 					end
 				elseif stickX < -0.2 then
 					self.direction = 'left'
-					self.anim = self.animations.right
+					if not (self.state == 'attacking') then
+						self.anim = self.animations.right
+						self.state = 'moving'
+					end
 					--If there is no collision, update player position accordingly
 					if (collisionFunctions.checkCollisionX(oldX, self.x - self.speed, self, map)) then
 						self.x = self.x - self.speed
@@ -326,11 +350,25 @@ function player:update(dt, map, isTalking, cam)
 
 	--Set Anim To Idle If Not Moving
 	if isMoving == false then
-		self.anim = self.animations.idle
+		if not (self.state == 'attacking') then
+			self.anim = self.animations.idle
+			self.state = 'standing'
+		end
 		--self.direction = 'none'
 	end
 
 
+	if self.state == 'attacking' and self.attackAnimTimer > 0 then
+		self.attackAnimTimer = self.attackAnimTimer - dt
+	elseif self.state == 'attacking' and self.attackAnimTimer <= 0 then
+		if isMoving then
+			self.anim = self.animations.idle
+			self.state = 'standing'
+		else
+			self.anim = self.animations.right
+			self.state = 'moving'
+		end
+	end
 
 	--Update Player Animation
 	self.anim:update(dt)
@@ -423,7 +461,8 @@ function player:drawHealthBar()
 	--Make color white again (default) so no tint stuff
 	love.graphics.setColor(1, 1, 1)
 
-	--love.graphics.print(self.attackTimer, 200, 200)
+	
+	love.graphics.print(self.anim, 200, 200)
 
 end
 

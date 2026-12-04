@@ -20,15 +20,21 @@ function love.load()
 	deathMusic = love.audio.newSource("audio/deathMusic.wav", "stream")
 	deathMusicState = "off"
 	deathMusic:setLooping(true)
-	
+
 
 	-- 2. Load short sound effects as "static" (loads fully into RAM for instant playback)
-	clickSound = love.audio.newSource("audio/bonk.mp3", "static")
+	--clickSound = love.audio.newSource("audio/bonk.mp3", "static")
+	clickSound = love.audio.newSource("audio/punchSoundEffect.mp3", "static")
+	clickSound:setVolume(0.5)
+
 
 	--Make Character Not Blurry
 	love.graphics.setDefaultFilter("nearest", "nearest")
 
-	player = playerLib.new(416, 700, 3, 'sprites/LobsterSpriteSheet.png')
+	--player = playerLib.new(416, 700, 3, 'sprites/LobsterSpriteSheet.png')
+	--player = playerLib.new(416, 700, 3, 'sprites/LobsterSpriteSheet2.png')
+	--player = playerLib.new(416, 700, 3, 'sprites/LobsterSpriteSheet3.png')
+	player = playerLib.new(416, 700, 3, 'sprites/TestLobsterSpriteSheet.png')
 	--debugPlayer = playerLib.new(416, 700, 3, 'sprites/DEBUGLobsterSpriteSheet.png')
 
 	gameState = "Main Menu"
@@ -41,6 +47,8 @@ function love.load()
 	victoryMap = sti('maps/victory.lua')
 	lobsterVillageMap = sti('maps/DamagedLobsterVillageMap.lua')
 	crystalCaveMap = sti('maps/CrystalCave.lua')
+
+
 	currentMap = lobsterVillageMap;
 
 	--currentMap = crystalCaveMap;
@@ -59,6 +67,27 @@ function love.load()
 	screenWidth = love.graphics.getWidth()
 	screenHeight = love.graphics.getHeight()
 
+
+	narrator.onTag = function(tag)
+		tagCrapRunning = true
+		storedTag = tag
+		if (tag == "Mayor Lobster Success") then
+			--changeLevels = true
+			goCrystalCave = true
+		elseif (tag == "Mayor Lobster Failure") then
+			player:setDieAfterTalk(true)
+		elseif (tag == "Crown Good Ending") then
+			--changeLevels = true
+			winGame = true
+		elseif (tag == "Crown Bad Ending") then
+			player:setDieAfterTalk(true)
+		end
+	end
+
+	debugGameState = "-"
+	debugOpen = false
+	debugVictoryTriggered = false
+
 end
 
 
@@ -76,6 +105,8 @@ function attack(enemyList)
 	end
 	local attackRangeTop = player.y
 	local attackRangeBottom = player.y + player.height
+
+	player:setAttackAnim()
 
 	--Loop through all enemies
 	for _, character in pairs(enemyList) do
@@ -121,20 +152,21 @@ function love.update(dt)
 			--currentLevel:restart();
 		end
 
-		if (currentLevel:checkLevelDone() and not narrator:isOpen()) then
+		if (goCrystalCave --[[currentLevel:checkLevelDone()]] and not narrator:isOpen()) then
 			--currentLevel:toggleLevelDone()
+			goCrystalCave = false
 			currentLevel:cleanup()
 			currentLevel = crystalCave
 			currentMap = crystalCaveMap;
-			if currentLevel:checkLevelDone() then
-				currentLevel:restart()
-			end
+			--if currentLevel:checkLevelDone() then
+			currentLevel:restart()
+			--end
 			currentLevel:startup()
 		end
-		
+
 	end
 
-	if (currentLevel == crystalCave and currentLevel:getLevelComplete()) then
+	if (winGame and not narrator:isOpen()) then --[[currentLevel == crystalCave and currentLevel:getLevelComplete()) then]]
 		gameState = "Victory"
 	end
 
@@ -152,14 +184,24 @@ function love.draw()
 		currentLevel:draw(player, currentMap, cam)
 	elseif (gameState == "Game Over") then
 		mainMenuMap:drawLayer(gameOverMap.layers["Base"])
-		love.graphics.print("Press enter to restart the game", love.graphics:getWidth() / 2 - 100, love.graphics:getHeight() - 100)
+		if (player:getUseKeyboardControls()) then
+			love.graphics.print("Press enter to restart the game", love.graphics:getWidth() / 2 - 100, love.graphics:getHeight() - 100)
+		else
+			love.graphics.print("Press right or bottom button to restart the game", love.graphics:getWidth() / 2 - 150, love.graphics:getHeight() - 100)
+		end
 		currentLevel:cleanup()
 
 	elseif (gameState == "Victory") then
 		victoryMap:drawLayer(victoryMap.layers["Base"])
 		currentLevel:cleanup()
-		love.graphics.print("Press enter to restart the game", love.graphics:getWidth() / 2 - 140, love.graphics:getHeight() / 2 + 225)
+		if (player:getUseKeyboardControls()) then
+			love.graphics.print("Press enter to restart the game", love.graphics:getWidth() / 2 - 100, love.graphics:getHeight() - 100)
+		else
+			love.graphics.print("Press right or bottom button to restart the game", love.graphics:getWidth() / 2 - 170, love.graphics:getHeight() - 100);
+		end
 	end
+
+
 end
 
 
@@ -176,12 +218,14 @@ function love.keypressed(key)
 			deathMusic:stop()
 		end
 	elseif (gameState == "Victory" and key == "return") then
-		crystalCave:setLevelComplete()
-		crystalCave:toggleLevelDone()
+		winGame = false
+		--crystalCave:setLevelComplete()
+		--crystalCave:toggleLevelDone()
 		currentLevel = lobsterVillage
 		currentMap = lobsterVillageMap
 		player:restart()
 		lobsterVillage:restart()
+		lobsterVillage:startup()
 		gameState = "Playing"
 
 	end
@@ -194,6 +238,8 @@ function love.keypressed(key)
 		player:setVy(player:getJumpForce())
 	end
 
+	debugGameState = gameState
+	debugOpen = currentLevel:getNarrator():isOpen()
 
 	--Narrator is open
 	if currentLevel:getNarrator():isOpen() then
@@ -240,7 +286,7 @@ function love.gamepadpressed(joystick, button)
 			currentLevel:getNarrator():nextOption()
 		end
 	else
-		if (button == "a" or button == "b") and gameState == "Playing" and nearbyNPC then
+		if (button == "y" or button == "x") and gameState == "Playing" and nearbyNPC then
 			currentLevel:getNarrator():startScript(nearbyNPC)
 		end
 	end
@@ -257,13 +303,16 @@ function love.gamepadpressed(joystick, button)
 		end
 		gameState = "Playing"
 	elseif (gameState == "Victory" and (button == "a" or button == "b")) then
-		crystalCave:setLevelComplete()
-		crystalCave:toggleLevelDone()
+		winGame = false
+		--crystalCave:setLevelComplete()
+		--crystalCave:toggleLevelDone()
 		currentLevel = lobsterVillage
 		currentMap = lobsterVillageMap
 		player:restart()
-		currentLevel:restart()
+		lobsterVillage:restart()
+		lobsterVillage:startup()
 		gameState = "Playing"
+
 	end
 
 end

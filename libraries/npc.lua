@@ -29,7 +29,7 @@ NPC.__index = NPC
 -- @param wanderY         how far (pixels) the NPC can wander up/down from its start
 -- @param health          health points for the NPC
 -- @param name		  name of the NPC
-function NPC.new(spriteSheetPath, x, y, wanderX, wanderY, health, name, spriteWidth, spriteHeight, attackSound, scale)
+function NPC.new(spriteSheetPath, x, y, wanderX, wanderY, health, name, spriteWidth, spriteHeight, attackSound, scale, visibility)
 	local self = setmetatable({}, NPC)
 
 	-- Position
@@ -45,6 +45,7 @@ function NPC.new(spriteSheetPath, x, y, wanderX, wanderY, health, name, spriteWi
 	self.damageTime = 50
 	self.attackSound = nil
 	self.direction = "left"
+	self.visibility = visibility
 
 	if (attackSound ~= nil) then
 		self.attackSound = love.audio.newSource(attackSound, "static")
@@ -63,7 +64,7 @@ function NPC.new(spriteSheetPath, x, y, wanderX, wanderY, health, name, spriteWi
 	self.scale = scale
 	self.width = spriteWidth * scale
 	self.height = spriteHeight * scale
-	
+
 
 	self.animations = {
 		--down  = anim8.newAnimation(self.grid('1-4', 1), 0.2),
@@ -94,7 +95,7 @@ end
 function NPC:faceTarget()
 	local dx = self.targetX - self.x
 	local dy = self.targetY - self.y
-	
+
 	if (dx >= 0) then
 		self.direction = "right"
 	else
@@ -115,18 +116,23 @@ end
 
 function NPC.findNearestNPC(narrator, player)
 	local closest, closestDist = nil, interactRange
+	seen = 0
+	invis = 0
 	--List of NPCs in narrator class
 	for _, npc in ipairs(narrator._boundNPCs) do
+		seen = seen + 1
 		local dx = npc.x - player:getLeft()
 		local dy = npc.y - player:getTop()
 		local dist = math.sqrt(dx * dx + dy * dy)
-		if (dist <= closestDist) then
+		if (npc.visibility and dist <= closestDist) then
 			closest = npc
 			closestDist = dist
+		else
+			invis = invis + 1
 		end
 	end
 
-	return closest
+	return closest, seen, invis
 end
 
 function NPC:drawInteractionPrompt(p)
@@ -134,7 +140,7 @@ function NPC:drawInteractionPrompt(p)
 	if (p:getUseKeyboardControls()) then
 		love.graphics.print("Press E to Talk", self.x + 10, self.y - 25)
 	else
-		love.graphics.print("Press Right/Bottom Button to Talk", self.x + 10, self.y - 25)
+		love.graphics.print("Press Left/Top Button to Talk", self.x + 10, self.y - 25)
 	end
 end
 
@@ -177,15 +183,17 @@ end
 
 --- Draw the NPC (call inside cam:attach / cam:detach).
 function NPC:draw()
-        local drawX = self.x
-        local scaleX = self.scale
+	if self.visibility then
+		local drawX = self.x
+		local scaleX = self.scale
 
-        if (self.direction == "left") then
-                drawX = self.x + self.width
-                scaleX = -1 * self.scale
-        end
+		if (self.direction == "left") then
+			drawX = self.x + self.width
+			scaleX = -1 * self.scale
+		end
 
-	self.anim:draw(self.spriteSheet, drawX, self.y, 0, scaleX, self.scale)--nil, 5, nil, 6, 9)
+		self.anim:draw(self.spriteSheet, drawX, self.y, 0, scaleX, self.scale)--nil, 5, nil, 6, 9)
+	end
 end
 
 return NPC

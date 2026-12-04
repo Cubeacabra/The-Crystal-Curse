@@ -2,7 +2,7 @@ local level2 = {}
 
 level2.__index = level2
 NPC = require 'libraries/npc'
-narrator = require 'libraries/newNarrator'
+--narrator = require 'libraries/newNarrator'
 collisionFunctions = require 'libraries/collision'
 sharkKing = require 'libraries/kingShark'
 
@@ -26,13 +26,20 @@ function level2.new(map, camera, narrator)
 	allLvl2NPCs = {}
 
 
+	allLvl2NPCs.crown = NPC.new('sprites/crown.png', 500, 190, 0, 0, 1000, "Crystal Crown", 32, 32, nil, 3, false) --Spritesheet, x, y, wanderx, wandery, health, name
+
 
 
 
 	--Initialize Narrator Character list
 	allLvl2Dialogue = {}
 
+	allLvl2Dialogue.crown = self.narrator:newCharacter("Crystal Crown", "sprites/crownDialogue.png") -- name, sprite
 
+
+
+
+	self.narrator:bindNPC(allLvl2NPCs.crown, allLvl2Dialogue.crown, "Crown") --bindNPC(NPC, NarratorCharacter, InkScriptName)
 
 
 	--Interaction Distance
@@ -49,6 +56,8 @@ function level2.new(map, camera, narrator)
 
 
 	levelComplete = false
+
+
 
 	return self
 end
@@ -110,11 +119,12 @@ function level2:update(dt, player, map, camera)
 	end
 
 
+
 	--Try to locate an NPC but only if you aren't talking
 	if isTalking then
 		nearbyNPC = nil
 	else
-		nearbyNPC = NPC.findNearestNPC(self.narrator, player)
+		nearbyNPC, seenVal, inv = NPC.findNearestNPC(self.narrator, player)
 	end
 
 
@@ -126,13 +136,13 @@ function level2:update(dt, player, map, camera)
 	for i = #allLvl2Enemies, 1, -1 do
 		if (allLvl2Enemies[i].health <= 0) then
 			if (allLvl2Enemies[i].name == "King Shark") then
-				levelComplete = true
+				allLvl2NPCs.crown.visibility = true
+				--levelComplete = true
 			end
 			table.remove(allLvl2Enemies, i)
 			
 		end
 	end
-
 
 
 
@@ -198,7 +208,6 @@ function level2:draw(player, map, camera)
 	--If there is NPC nearby, detect that and open dialogue
 	if (nearbyNPC) then
 		nearbyNPC:drawInteractionPrompt(player)
-		--love.graphics.print(nearbyNPC.name, 400, 400)
 	end
 
 	--Detatch camera for all this
@@ -212,6 +221,9 @@ function level2:draw(player, map, camera)
 		end
 	end
 
+
+
+
 	--Draw narrator
 	self.narrator.draw()
 
@@ -224,17 +236,30 @@ function level2:startup()
 	bgMusic2:play()
 	player:setX(200)
 	player:setY(400)
-	narrator._boundNPCs = {}
+
+	for _, character in pairs(allLvl2NPCs) do
+		character.visibility = true
+	end
+
+	allLvl2NPCs.crown.visibility = false
+
+
 end
 
 
 --Resets everything, but doesn't actually reSTART the level, only puts everything where it should be
 function level2:restart()
+	self.narrator._boundNPCs = {}
 	--ReInitialize NPC list
 	allLvl2NPCs = {}
+	allLvl2NPCs.crown = NPC.new('sprites/crown.png', 500, 190, 0, 0, 1000, "Crystal Crown", 32, 32, nil, 3, false) --Spritesheet, x, y, wanderx, wandery, health, name
 
 	--Initialize Narrator Character list
 	allLvl2Dialogue = {}
+
+	allLvl2Dialogue.crown = self.narrator:newCharacter("Crystal Crown", "sprites/crownDialogue.png") -- name, sprite
+	self.narrator:bindNPC(allLvl2NPCs.crown, allLvl2Dialogue.crown, "Crown") --bindNPC(NPC, NarratorCharacter, InkScriptName)
+	
 
 	--Nearby NPC
 	nearbyNPC = nil --nil = nothing is here
